@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>C-Corp Advanced Professional Simulation</title>
+  <style>
+    :root{--primary:#065A82;--secondary:#1C7293;--accent:#21295C;--green:#28a745;
+      --yellow:#ffc107;--red:#dc3545;--purple:#a855f7;--bg:#f8fafc;--card:#ffffff;
+      --border:#e5e7eb;--text:#1f2937;--muted:#6b7280;}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Segoe UI',Tahoma,sans-serif;background:var(--bg);color:var(--text);
+      padding:20px;line-height:1.6;}
+    .container{max-width:1600px;margin:0 auto;}
+    header{background:linear-gradient(135deg,var(--primary),var(--secondary));color:white;
+      padding:24px;border-radius:12px;margin-bottom:24px;box-shadow:0 8px 24px rgba(0,0,0,.12);}
+    header h1{font-size:2rem;margin-bottom:8px;}
+    header p{opacity:.95;font-size:1.05rem;}
+    .dashboard{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+      gap:16px;margin-bottom:24px;}
+    .metric{background:white;padding:18px;border-radius:10px;border:1px solid var(--border);
+      box-shadow:0 4px 12px rgba(0,0,0,.05);}
+    .metric-value{font-size:1.8rem;font-weight:800;color:var(--primary);margin-bottom:4px;}
+    .metric-label{font-size:.85rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;}
+    .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:24px;}
+    @media(max-width:1200px){.grid-2{grid-template-columns:1fr}}
+    .panel{background:white;border-radius:12px;border:1px solid var(--border);
+      box-shadow:0 6px 18px rgba(0,0,0,.06);overflow:hidden;}
+    .panel-header{padding:16px 20px;border-bottom:2px solid var(--border);
+      background:var(--bg);display:flex;justify-content:space-between;align-items:center;}
+    .panel-header h2{font-size:1.3rem;color:var(--text);}
+    .panel-body{padding:20px;}
+    .entity-map{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;}
+    .entity{padding:16px;border-radius:10px;color:white;cursor:pointer;transition:.2s;
+      text-align:center;box-shadow:0 6px 16px rgba(0,0,0,.15);}
+    .entity:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(0,0,0,.2);}
+    .entity h3{font-size:1rem;margin-bottom:8px;}
+    .entity p{font-size:.85rem;opacity:.95;line-height:1.3;}
+    .entity-parent{background:linear-gradient(135deg,#0ea5e9,#2563eb)}
+    .entity-operating{background:linear-gradient(135deg,#22c55e,#16a34a)}
+    .entity-holding{background:linear-gradient(135deg,#a855f7,#7c3aed)}
+    .entity-property{background:linear-gradient(135deg,#f59e0b,#f97316)}
+    .entity-nonprofit{background:linear-gradient(135deg,#ec4899,#db2777)}
+    .controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+      gap:12px;margin-bottom:20px;}
+    .control-group{display:flex;flex-direction:column;gap:8px;}
+    .control-group label{font-size:.9rem;font-weight:600;color:var(--text);}
+    select,input[type="number"]{padding:10px;border:2px solid var(--border);
+      border-radius:8px;font-size:.95rem;font-family:inherit;}
+    select:focus,input:focus{outline:none;border-color:var(--primary);}
+    .btn{padding:12px 20px;border:none;border-radius:8px;font-weight:700;cursor:pointer;
+      transition:.2s;font-size:.95rem;}
+    .btn-primary{background:var(--primary);color:white;}
+    .btn-primary:hover{background:var(--secondary);transform:translateY(-2px);}
+    .btn-secondary{background:white;color:var(--primary);border:2px solid var(--primary);}
+    .btn-secondary:hover{background:var(--primary);color:white;}
+    .flow-viz{background:var(--bg);padding:20px;border-radius:10px;margin-top:16px;}
+    .flow-step{background:white;border-left:4px solid var(--primary);padding:14px;
+      margin-bottom:12px;border-radius:6px;display:flex;align-items:flex-start;gap:12px;
+      box-shadow:0 4px 10px rgba(0,0,0,.04);opacity:0;animation:fadeIn .4s ease forwards;}
+    .flow-step.active{border-left-color:var(--green);animation:pulse 1.2s ease infinite;}
+    @keyframes fadeIn{to{opacity:1}}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.6}}
+    .flow-icon{font-size:1.5rem;flex-shrink:0;}
+    .flow-content{flex:1;}
+    .flow-title{font-weight:700;color:var(--text);margin-bottom:4px;}
+    .flow-desc{font-size:.9rem;color:var(--muted);line-height:1.4;}
+    .api-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px;}
+    .api-box{background:white;border:2px solid var(--border);padding:12px;
+      border-radius:8px;text-align:center;font-weight:600;transition:.2s;}
+    .api-box.active{background:var(--green);color:white;border-color:var(--green);
+      box-shadow:0 6px 16px rgba(40,167,69,.3);}
+    .results{background:linear-gradient(135deg,var(--primary),var(--secondary));
+      color:white;padding:32px;border-radius:12px;text-align:center;margin-top:24px;display:none;}
+    .results.show{display:block;animation:slideUp .5s ease;}
+    @keyframes slideUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+    .results h2{font-size:2rem;margin-bottom:16px;}
+    .results .big-stat{font-size:3.5rem;font-weight:900;margin:20px 0;}
+    .allocation-viz{margin-top:16px;}
+    .allocation-bar{background:var(--bg);height:40px;border-radius:20px;overflow:hidden;
+      display:flex;margin-bottom:12px;box-shadow:inset 0 2px 8px rgba(0,0,0,.1);}
+    .bar-segment{display:flex;align-items:center;justify-content:center;color:white;
+      font-weight:700;font-size:.85rem;transition:flex-basis .5s ease;}
+    .segment-operating{background:var(--green)}
+    .segment-holding{background:var(--purple)}
+    .segment-nonprofit{background:#ec4899}
+    .param-summary{background:white;padding:16px;border-radius:10px;border:1px solid var(--border);
+      margin-bottom:16px;}
+    .param-row{display:flex;justify-content:space-between;padding:8px 0;
+      border-bottom:1px solid var(--bg);}
+    .param-row:last-child{border-bottom:none}
+    .param-label{font-weight:600;color:var(--text);}
+    .param-value{color:var(--primary);font-weight:700;}
+    .timeline{position:relative;padding-left:40px;margin-top:20px;}
+    .timeline-item{position:relative;padding-bottom:24px;}
+    .timeline-item::before{content:'';position:absolute;left:-33px;top:8px;
+      width:14px;height:14px;background:var(--primary);border-radius:50%;
+      border:3px solid white;box-shadow:0 0 0 2px var(--primary);}
+    .timeline-item::after{content:'';position:absolute;left:-27px;top:22px;
+      width:2px;height:calc(100% - 10px);background:var(--border);}
+    .timeline-item:last-child::after{display:none}
+    .timeline-title{font-weight:700;color:var(--text);margin-bottom:4px;}
+    .timeline-desc{font-size:.9rem;color:var(--muted);}
+    .badge{display:inline-block;padding:4px 12px;border-radius:20px;font-size:.8rem;
+      font-weight:700;margin-left:8px;}
+    .badge-success{background:#dcfce7;color:#14532d;}
+    .badge-warning{background:#fef9c3;color:#854d0e;}
+    .badge-info{background:#dbeafe;color:#1e3a8a;}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>⚙️ C-Corp Professional Simulation Platform</h1>
+      <p>Advanced B2B transaction flow modeling with real-time automation visualization</p>
+    </header>
+
+    <div class="dashboard" id="dashboard">
+      <div class="metric"><div class="metric-value" id="txCount">0</div>
+        <div class="metric-label">Transactions</div></div>
+      <div class="metric"><div class="metric-value" id="txValue">$0</div>
+        <div class="metric-label">Total Volume</div></div>
+      <div class="metric"><div class="metric-value" id="avgTime">0s</div>
+        <div class="metric-label">Avg Process Time</div></div>
+      <div class="metric"><div class="metric-value" id="efficiency">100%</div>
+        <div class="metric-label">Efficiency Score</div></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>🏙️ Entity Map</h2>
+          <span class="badge badge-info" id="activeEntity">None Active</span>
+        </div>
+        <div class="panel-body">
+          <div class="entity-map">
+            <div class="entity entity-parent" onclick="sim.selectEntity('parent')">
+              <h3>🏢 Parent HQ</h3><p>Strategic oversight</p>
+            </div>
+            <div class="entity entity-operating" onclick="sim.selectEntity('operating')">
+              <h3>🏭 Operating</h3><p>Revenue generation</p>
+            </div>
+            <div class="entity entity-holding" onclick="sim.selectEntity('holding')">
+              <h3>🏦 Holding</h3><p>Asset protection</p>
+            </div>
+            <div class="entity entity-property" onclick="sim.selectEntity('property')">
+              <h3>🏠 Property</h3><p>Real estate mgmt</p>
+            </div>
+            <div class="entity entity-nonprofit" onclick="sim.selectEntity('nonprofit')">
+              <h3>🎓 Non-Profit</h3><p>Community trust</p>
+            </div>
+          </div>
+          <div id="entityDetail" style="margin-top:20px;padding:16px;background:var(--bg);
+            border-radius:8px;display:none;">
+            <h3 style="margin-bottom:12px;color:var(--primary);" id="detailTitle"></h3>
+            <p id="detailDesc" style="color:var(--muted);line-height:1.6;"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>⚙️ Simulation Parameters</h2>
+          <button class="btn btn-primary" onclick="sim.runSimulation()">▶️ Run Simulation</button>
+        </div>
+        <div class="panel-body">
+          <div class="controls">
+            <div class="control-group">
+              <label>Industry Sector</label>
+              <select id="industry">
+                <option value="saas">SaaS Technology</option>
+                <option value="retail">Retail E-Commerce</option>
+                <option value="realestate">Real Estate</option>
+                <option value="manufacturing">Manufacturing</option>
+                <option value="consulting">Professional Services</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label>Transaction Size</label>
+              <select id="txSize">
+                <option value="1000">Small ($1,000)</option>
+                <option value="10000" selected>Medium ($10,000)</option>
+                <option value="100000">Large ($100,000)</option>
+                <option value="500000">Enterprise ($500,000)</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label>Frequency</label>
+              <select id="frequency">
+                <option value="oneoff" selected>One-Time</option>
+                <option value="monthly">Monthly Recurring</option>
+                <option value="quarterly">Quarterly</option>
+                <option value="annual">Annual</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label>Complexity Level</label>
+              <select id="complexity">
+                <option value="simple">Simple (2-3 steps)</option>
+                <option value="moderate" selected>Moderate (5-7 steps)</option>
+                <option value="complex">Complex (10+ steps)</option>
+              </select>
+            </div>
+          </div>
+          <div class="param-summary" id="paramSummary" style="display:none;margin-top:16px;">
+            <h4 style="margin-bottom:12px;color:var(--primary);">Current Configuration</h4>
+            <div id="paramDetails"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <h2>🔄 Automation Flow Visualization</h2>
+        <span class="badge badge-warning" id="flowStatus">Ready</span>
+      </div>
+      <div class="panel-body">
+        <div class="flow-viz">
+          <div id="flowSteps"></div>
+          <div class="api-grid">
+            <div class="api-box" id="api-crm">📱 CRM</div>
+            <div class="api-box" id="api-accounting">📊 Accounting</div>
+            <div class="api-box" id="api-payment">💳 Payment</div>
+            <div class="api-box" id="api-contract">📋 Contracts</div>
+            <div class="api-box" id="api-compliance">✅ Compliance</div>
+            <div class="api-box" id="api-ai">🤖 AI Engine</div>
+          </div>
+        </div>
+        <div class="timeline" id="timeline" style="display:none;margin-top:20px;"></div>
+      </div>
+    </div>
+
+    <div class="results" id="results">
+      <h2>✅ Simulation Complete</h2>
+      <div class="big-stat" id="resultAmount">$10,000</div>
+      <p id="resultMsg">Transaction processed successfully with automated routing</p>
+      <div class="allocation-viz">
+        <h3 style="margin:20px 0 12px;">Entity Allocation Breakdown</h3>
+        <div class="allocation-bar" id="allocationBar"></div>
+        <div id="allocationDetails" style="text-align:left;max-width:600px;margin:16px auto;"></div>
+      </div>
+      <button class="btn btn-secondary" onclick="sim.reset()" style="margin-top:20px;">
+        🔄 Run New Simulation
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const sim={
+      txCount:0,
+      totalVolume:0,
+      avgProcessTime:0,
+      currentEntity:null,
+
+      entityData:{
+        parent:{title:"Parent Company HQ",desc:"Provides strategic oversight and owns all subsidiary entities. Makes high-level decisions on capital allocation, entity creation, and long-term planning. Does not engage in daily operations."},
+        operating:{title:"Operating Company",desc:"Generates revenue through B2B services and product sales. Handles client relationships, service delivery, payroll, and operational expenses. Primary income source for the entire structure."},
+        holding:{title:"Holding Company",desc:"Protects valuable assets including intellectual property, equipment, and accumulated profits. Provides legal firewall between operating risks and valuable assets. Collects profits from operating entities."},
+        property:{title:"Property Company",desc:"Owns and manages real estate assets. Handles property maintenance, repairs, insurance, and tax obligations. Collects rent from operating entities that use the properties."},
+        nonprofit:{title:"Non-Profit Entity",desc:"Builds community trust and brand reputation through educational programs, workshops, and charitable initiatives. Provides tax-deductible giving opportunities while enhancing public image."}
+      },
+
+      selectEntity(type){
+        this.currentEntity=type;
+        const detail=document.getElementById('entityDetail');
+        const data=this.entityData[type];
+        document.getElementById('detailTitle').textContent=data.title;
+        document.getElementById('detailDesc').textContent=data.desc;
+        document.getElementById('activeEntity').textContent=data.title;
+        detail.style.display='block';
+      },
+
+      updateParams(){
+        const industry=document.getElementById('industry').value;
+        const txSize=document.getElementById('txSize').value;
+        const freq=document.getElementById('frequency').value;
+        const comp=document.getElementById('complexity').value;
+
+        const summary=document.getElementById('paramSummary');
+        const details=document.getElementById('paramDetails');
+        summary.style.display='block';
+
+        const industryNames={saas:"SaaS Technology",retail:"Retail E-Commerce",
+          realestate:"Real Estate",manufacturing:"Manufacturing",consulting:"Professional Services"};
+        const freqNames={oneoff:"One-Time",monthly:"Monthly",quarterly:"Quarterly",annual:"Annual"};
+        const compNames={simple:"Simple",moderate:"Moderate",complex:"Complex"};
+
+        details.innerHTML=`
+          <div class="param-row"><span class="param-label">Industry:</span>
+            <span class="param-value">${industryNames[industry]}</span></div>
+          <div class="param-row"><span class="param-label">Amount:</span>
+            <span class="param-value">$${Number(txSize).toLocaleString()}</span></div>
+          <div class="param-row"><span class="param-label">Frequency:</span>
+            <span class="param-value">${freqNames[freq]}</span></div>
+          <div class="param-row"><span class="param-label">Complexity:</span>
+            <span class="param-value">${compNames[comp]}</span></div>
+        `;
+      },
+
+      runSimulation(){
+        this.updateParams();
+        const amount=Number(document.getElementById('txSize').value);
+        const complexity=document.getElementById('complexity').value;
+
+        document.getElementById('flowStatus').textContent='Processing...';
+        document.getElementById('flowStatus').className='badge badge-warning';
+        document.getElementById('flowSteps').innerHTML='';
+        document.getElementById('timeline').style.display='none';
+
+        // Reset API boxes
+        document.querySelectorAll('.api-box').forEach(box=>box.classList.remove('active'));
+
+        const steps=this.getFlowSteps(complexity,amount);
+        this.animateFlow(steps,amount);
+      },
+
+      getFlowSteps(complexity,amount){
+        const base=[
+          {icon:"📱",title:"Client Payment Initiated",desc:"CRM system receives payment request from client portal",api:"crm"},
+          {icon:"🔍",title:"Credit & Contract Verification",desc:"AI engine validates client credit status and contract terms",api:"ai"},
+          {icon:"💳",title:"Payment Processing",desc:`Payment processor charges $${amount.toLocaleString()} from client account`,api:"payment"},
+          {icon:"📊",title:"Accounting Entry",desc:"Automated journal entries created in Operating Company books",api:"accounting"},
+          {icon:"🤖",title:"AI Routing Analysis",desc:"Machine learning algorithm determines optimal entity allocation",api:"ai"},
+          {icon:"🏦",title:"Entity Distribution",desc:`70% Operating, 20% Holding, 10% Non-Profit allocation executed`,api:null},
+          {icon:"✅",title:"Compliance Validation",desc:"All transfers validated for regulatory compliance and entity separation",api:"compliance"}
+        ];
+
+        if(complexity==='complex'){
+          base.splice(4,0,
+            {icon:"📋",title:"Contract Confirmation",desc:"Digital signature verified, contract terms logged",api:"contract"},
+            {icon:"🔔",title:"Stakeholder Notifications",desc:"Automated alerts sent to relevant parties",api:null},
+            {icon:"📈",title:"Analytics Update",desc:"Real-time dashboards refreshed with new data",api:null}
+          );
+        }
+
+        return base;
+      },
+
+      animateFlow(steps,amount){
+        const container=document.getElementById('flowSteps');
+        let idx=0;
+
+        const animate=()=>{
+          if(idx<steps.length){
+            const step=steps[idx];
+            const el=document.createElement('div');
+            el.className='flow-step';
+            el.style.animationDelay=(idx*.2)+'s';
+            el.innerHTML=`
+              <div class="flow-icon">${step.icon}</div>
+              <div class="flow-content">
+                <div class="flow-title">${step.title}</div>
+                <div class="flow-desc">${step.desc}</div>
+              </div>
+            `;
+            container.appendChild(el);
+
+            if(step.api){
+              setTimeout(()=>{
+                document.getElementById('api-'+step.api).classList.add('active');
+              },idx*800);
+            }
+
+            setTimeout(()=>{
+              el.classList.add('active');
+              setTimeout(()=>el.classList.remove('active'),1000);
+            },idx*800);
+
+            idx++;
+            setTimeout(animate,800);
+          }else{
+            setTimeout(()=>this.showResults(amount),1000);
+          }
+        };
+        animate();
+      },
+
+      showResults(amount){
+        this.txCount++;
+        this.totalVolume+=amount;
+        this.avgProcessTime=5.2;
+
+        document.getElementById('txCount').textContent=this.txCount;
+        document.getElementById('txValue').textContent='$'+this.totalVolume.toLocaleString();
+        document.getElementById('avgTime').textContent=this.avgProcessTime+'s';
+        document.getElementById('efficiency').textContent='98%';
+
+        document.getElementById('flowStatus').textContent='Complete';
+        document.getElementById('flowStatus').className='badge badge-success';
+
+        const results=document.getElementById('results');
+        document.getElementById('resultAmount').textContent='$'+amount.toLocaleString();
+        document.getElementById('resultMsg').textContent=
+          `Transaction processed in ${this.avgProcessTime} seconds with full automation`;
+
+        // Allocation visualization
+        const operating=amount*0.7;
+        const holding=amount*0.2;
+        const nonprofit=amount*0.1;
+
+        const bar=document.getElementById('allocationBar');
+        bar.innerHTML=`
+          <div class="bar-segment segment-operating" style="flex-basis:70%">
+            Operating: 70%
+          </div>
+          <div class="bar-segment segment-holding" style="flex-basis:20%">
+            Holding: 20%
+          </div>
+          <div class="bar-segment segment-nonprofit" style="flex-basis:10%">
+            Non-Profit: 10%
+          </div>
+        `;
+
+        const details=document.getElementById('allocationDetails');
+        details.innerHTML=`
+          <div class="param-row">
+            <span class="param-label">🏭 Operating Company:</span>
+            <span class="param-value">$${operating.toLocaleString()}</span>
+          </div>
+          <div class="param-row">
+            <span class="param-label">🏦 Holding Company:</span>
+            <span class="param-value">$${holding.toLocaleString()}</span>
+          </div>
+          <div class="param-row">
+            <span class="param-label">🎓 Non-Profit Entity:</span>
+            <span class="param-value">$${nonprofit.toLocaleString()}</span>
+          </div>
+        `;
+
+        results.classList.add('show');
+      },
+
+      reset(){
+        document.getElementById('results').classList.remove('show');
+        document.getElementById('flowSteps').innerHTML='';
+        document.getElementById('flowStatus').textContent='Ready';
+        document.getElementById('flowStatus').className='badge badge-warning';
+        document.querySelectorAll('.api-box').forEach(box=>box.classList.remove('active'));
+      }
+    };
+
+    // Initialize
+    document.querySelectorAll('select').forEach(select=>{
+      select.addEventListener('change',()=>sim.updateParams());
+    });
+    sim.updateParams();
+  </script>
+</body>
+</html>
